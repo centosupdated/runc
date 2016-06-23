@@ -25,15 +25,15 @@
 # https://github.com/opencontainers/runc
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit          8e129e097220b2591edd59957c4ff08e064e14b9
+%global commit          baf6536d6259209c3edfa2b22237af82942d3dfa
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
 Name:           %{repo}
 %if 0%{?fedora}
 Epoch:          1
 %endif
-Version:        0.1.0
-Release:        3%{?dist}
+Version:        0.1.1
+Release:        4%{?dist}
 Summary:        CLI for running Open Containers
 License:        ASL 2.0
 URL:            https://%{provider_prefix}
@@ -270,6 +270,12 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Tue May 31 2016 Lokesh Mandvekar <lsm5@redhat.com> - 0.1.1-4
+- release tags were inconsistent in the previous build
+
+* Tue May 31 2016 Lokesh Mandvekar <lsm5@redhat.com> - 0.1.1-1
+- Resolves: #1341267 - rebase runc to v0.1.1
+
 * Tue May 03 2016 Lokesh Mandvekar <lsm5@redhat.com> - 0.1.0-3
 - add selinux build tag
 - add BR: libseccomp-devel
