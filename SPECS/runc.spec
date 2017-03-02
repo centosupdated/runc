@@ -25,25 +25,25 @@
 # https://github.com/opencontainers/runc
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit          c91b5bea4830a57eac7882d7455d59518cdf70ec
+%global commit          5d93f81bdbc79a7bf052f8724caa5f0da36c33e4
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
-Name:           %{repo}
+Name: %{repo}
 %if 0%{?fedora}
-Epoch:          1
+Epoch: 1
 %endif
-Version:        1.0.0
-Release:        1.rc2%{?dist}
-Summary:        CLI for running Open Containers
-License:        ASL 2.0
-URL:            https://%{provider_prefix}
-Source0:        https://%{provider_prefix}/archive/%{commit}/%{repo}-%{shortcommit}.tar.gz
-Patch0:         0001-Set-init-processes-as-non-dumpable.patch
+Version: 1.0.0
+Release: 3.rc2%{?dist}
+Summary: CLI for running Open Containers
+License: ASL 2.0
+URL: https://%{provider_prefix}
+Source0: https://github.com/projectatomic/%{name}/archive/%{commit}/%{repo}-%{shortcommit}.tar.gz
 Requires: criu
 
 ExclusiveArch:  x86_64
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
-BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
+BuildRequires: %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
+BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
 
@@ -155,8 +155,7 @@ providing packages with %{import_path} prefix.
 %endif
 
 %prep
-%setup -q -n %{repo}-%{commit}
-%patch0 -p1
+%autosetup -Sgit -n %{repo}-%{commit}
 
 %build
 mkdir -p src/github.com/opencontainers
@@ -272,6 +271,14 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Fri Feb 24 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-3.rc2
+- Resolves: #1426674
+- built projectatomic/runc_rhel_7 commit 5d93f81
+
+* Mon Feb 06 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-2.rc2
+- Resolves: #1419702 - rebase to latest upstream master
+- built commit b263a43
+
 * Wed Jan 11 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-1.rc2
 - Resolves: #1412239 - *CVE-2016-9962* - set init processes as non-dumpable,
 runc patch from Michael Crosby <crosbymichael@gmail.com>
