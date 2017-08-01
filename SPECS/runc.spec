@@ -25,8 +25,8 @@
 # https://github.com/opencontainers/runc
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global git0 https://github.com/projectatomic/runc
-%global commit0 e8008604cb0a1921ab416302265ed50d504696f5
+%global git0 https://github.com/opencontainers/runc
+%global commit0 f8ce01dbdc7d16f74423c0bd23d8dc8565f24e9e
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
@@ -34,11 +34,14 @@ Name: %{repo}
 Epoch: 1
 %endif
 Version: 1.0.0
-Release: 6.git%{shortcommit0}%{?dist}
+Release: 12.1.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
-URL: https://%{provider_prefix}
-Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
+URL: http//%{provider_prefix}
+ExcludeArch: s390x
+Source0: %{git0}/archive/%{commit0}/%{repo}-%{shortcommit0}.tar.gz
+Source1: 99-containers.conf
+Patch0: change-default-root.patch
 Requires: criu
 
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
@@ -155,7 +158,7 @@ providing packages with %{import_path} prefix.
 %endif
 
 %prep
-%autosetup -Sgit -n %{name}-%{commit0}
+%autosetup -Sgit -n %{repo}-%{commit0}
 
 %build
 mkdir -p GOPATH
@@ -166,9 +169,9 @@ popd
 
 pushd GOPATH/src/%{import_path}
 export GOPATH=%{gopath}:$(pwd)/GOPATH
+
 sed -i 's/seccomp/selinux seccomp/' Makefile
 make all
-popd
 
 pushd man
 ./md2man-all.sh
@@ -180,6 +183,9 @@ install -p -m 755 %{name} %{buildroot}%{_bindir}
 
 install -d -p %{buildroot}%{_mandir}/man8
 install -p -m 644 man/man8/* %{buildroot}%{_mandir}/man8
+
+install -d -p %{buildroot}%{_usr}/lib/sysctl.d
+install -p -m 644 %{SOURCE1} %{buildroot}%{_usr}/lib/sysctl.d
 
 # source codes for building projects
 %if 0%{?with_devel}
@@ -250,11 +256,15 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 #define license tag if not already defined
 %{!?_licensedir:%global license %doc}
 
+%post
+%sysctl_apply 99-containers.conf
+
 %files
 %license LICENSE
 %doc MAINTAINERS_GUIDE.md PRINCIPLES.md README.md CONTRIBUTING.md
 %{_bindir}/%{name}
 %{_mandir}/man8/%{name}*
+%{_usr}/lib/sysctl.d/99-containers.conf
 
 %if 0%{?with_devel}
 %files devel -f devel.file-list
@@ -271,13 +281,27 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
-* Wed Apr 05 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-6.gite800860
-- Resolves: #1438911 - change default --root to /run/runc-ctrs
+* Tue Jun 13 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-12.1.gitf8ce01d
+- disable s390x temporarily because of indefinite wait times on brew
 
-* Tue Mar 21 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-5.git75f8da7
-- built @mrunalp/1_rc3 commit 75f8da7
+* Tue Jun 13 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-11.1.gitf8ce01d
+- correct previous bogus date :\
 
-* Thu Mar 16 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-4.gitee992e5
+* Mon Jun 12 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-10.1.gitf8ce01d
+- Resolves: #1441737 - run sysctl_apply for sysctl knob
+
+* Tue May 09 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-9.1.gitf8ce01d
+- Resolves: #1447078 - change default root path
+- add commit e800860 from runc @projectatomic/change-root-path
+
+* Fri May 05 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-8.1.gitf8ce01d
+- Resolves: #1441737 - enable kernel sysctl knob /proc/sys/fs/may_detach_mounts
+
+* Thu Apr 13 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-7.1.gitf8ce01d
+- Resolves: #1429675
+- built @opencontainers/master commit f8ce01d
+
+* Thu Mar 16 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-4.1.gitee992e5
 - built @projectatomic/master commit ee992e5
 
 * Fri Feb 24 2017 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-3.rc2
