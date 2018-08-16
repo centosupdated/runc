@@ -1,18 +1,11 @@
-%if 0%{?fedora} || 0%{?rhel} == 6
-%global with_devel 1
-%global with_bundled 0
 %global with_debug 1
-%global with_check 1
-%global with_unit_test 1
-%else
 %global with_devel 0
 %global with_bundled 1
-%global with_debug 1
 %global with_check 0
 %global with_unit_test 0
-%endif
 
 %if 0%{?with_debug}
+%global _find_debuginfo_dwz_opts %{nil}
 %global _dwz_low_mem_die_limit 0
 %else
 %global debug_package   %{nil}
@@ -30,12 +23,12 @@
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
 %global git0 https://github.com/opencontainers/runc
-%global commit0 4bb1fe4ace1a32d3676bb98f5d3b6a4e32bf6c58
+%global commit0 ad0f5255060d36872be04de22f8731f38ef2d7b1
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
 Version: 1.0.0
-Release: 27.rc5.dev.git%{shortcommit0}%{?dist}
+Release: 37.rc5.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
 URL: http//%{provider_prefix}
@@ -43,11 +36,16 @@ Source0: %{git0}/archive/%{commit0}/%{repo}-%{shortcommit0}.tar.gz
 Source1: 99-containers.conf
 Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
+Patch2: bz1616112.patch
 Requires: criu
 Requires(pre): container-selinux >= 2:2.2-2
 
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
 BuildRequires: %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
+%if 0%{?rhel} > 7
+BuildRequires: go-toolset-7-golang-bin
+BuildRequires: go-toolset-7-runtime
+%endif
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
@@ -157,6 +155,11 @@ and to manage containers running under runc.
 
 This package contains unit tests for project
 providing packages with %{import_path} prefix.
+%endif
+
+# Go Toolset
+%if 0%{?rhel} > 7
+%{?enable_gotoolset7}
 %endif
 
 %prep
@@ -286,6 +289,15 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Tue Aug 14 2018 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.0.0-37.gitad0f525
+- Resolves: #1616112
+
+* Fri Jun 15 2018 Dan Walsh <dwalsh@redhat.com> - 2:1.0.0-36.gitb222ea4
+- Better handling of user namespace
+
+* Tue May 1 2018 Dan Walsh <dwalsh@redhat.name> - 2:1.0.0-31.rc5.git0cbfd83
+- Fix issues between SELinux and UserNamespace
+
 * Tue Apr 17 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-27.rc5.dev.git4bb1fe4
 - rebuilt, placed missing changelog entry back
 

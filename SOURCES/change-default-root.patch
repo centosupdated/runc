@@ -12,23 +12,27 @@ index 0313d8c..328798b 100644
  EXAMPLE 1:
  To list containers created via the default "--root":
 diff --git a/main.go b/main.go
-index 4642335..d58ccb4 100644
+index 278399a..0f49fce 100644
 --- a/main.go
 +++ b/main.go
-@@ -62,11 +62,11 @@ func main() {
+@@ -62,7 +62,7 @@ func main() {
  	v = append(v, fmt.Sprintf("spec: %s", specs.Version))
  	app.Version = strings.Join(v, "\n")
  
 -	root := "/run/runc"
 +	root := "/run/runc-ctrs"
- 	if os.Geteuid() != 0 {
+ 	rootless, err := isRootless(nil)
+ 	if err != nil {
+ 		fatal(err)
+@@ -70,7 +70,7 @@ func main() {
+ 	if rootless {
  		runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
  		if runtimeDir != "" {
 -			root = runtimeDir + "/runc"
 +			root = runtimeDir + "/runc-ctrs"
- 		}
- 	}
- 
+ 			// According to the XDG specification, we need to set anything in
+ 			// XDG_RUNTIME_DIR to have a sticky bit if we don't want it to get
+ 			// auto-pruned.
 diff --git a/man/runc-list.8.md b/man/runc-list.8.md
 index f737424..107220e 100644
 --- a/man/runc-list.8.md
