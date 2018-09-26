@@ -23,12 +23,12 @@
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
 %global git0 https://github.com/opencontainers/runc
-%global commit0 ad0f5255060d36872be04de22f8731f38ef2d7b1
-%global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
+%global commit0 70ca035aa6ecfc496e13365fdef20383408501ba
+%global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
 Version: 1.0.0
-Release: 37.rc5.dev.git%{shortcommit0}%{?dist}
+Release: 52.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
 URL: http//%{provider_prefix}
@@ -36,7 +36,6 @@ Source0: %{git0}/archive/%{commit0}/%{repo}-%{shortcommit0}.tar.gz
 Source1: 99-containers.conf
 Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
-Patch2: bz1616112.patch
 Requires: criu
 Requires(pre): container-selinux >= 2:2.2-2
 
@@ -289,6 +288,13 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Mon Sep 10 2018 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.0.0-52.dev.git70ca035
+- built commit 70ca035 with additional patches to change default root and
+to revert apply cgroups earlier
+
+* Fri Aug 31 2018 Dan Walsh <dwalsh@redhat.name> - 2:1.0.0-51.dev.gitfdd8055
+- Fix handling of tmpcopyup
+
 * Tue Aug 14 2018 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.0.0-37.gitad0f525
 - Resolves: #1616112
 
