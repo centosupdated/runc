@@ -23,12 +23,12 @@
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
 %global git0 https://github.com/opencontainers/runc
-%global commit0 70ca035aa6ecfc496e13365fdef20383408501ba
-%global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
+%global commit0 2abd837c8c25b0102ac4ce14f17bc0bc7ddffba7
+%global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
 Version: 1.0.0
-Release: 52.dev.git%{shortcommit0}%{?dist}
+Release: 54.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
 URL: http//%{provider_prefix}
@@ -36,20 +36,19 @@ Source0: %{git0}/archive/%{commit0}/%{repo}-%{shortcommit0}.tar.gz
 Source1: 99-containers.conf
 Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
-%ifnarch %{ix86}
+Patch2: 1807.patch
 Requires: criu
-%endif
 Requires(pre): container-selinux >= 2:2.2-2
+ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64
 
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
-BuildRequires: %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
-%if 0%{?rhel} > 7
+#BuildRequires: %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
 BuildRequires: go-toolset-7-golang-bin
 BuildRequires: go-toolset-7-runtime
-%endif
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
+BuildRequires: openssl-devel
 
 %if ! 0%{?with_bundled}
 BuildRequires: golang(github.com/Sirupsen/logrus)
@@ -159,9 +158,7 @@ providing packages with %{import_path} prefix.
 %endif
 
 # Go Toolset
-%if 0%{?rhel} > 7
 %{?enable_gotoolset7}
-%endif
 
 %prep
 %autosetup -Sgit -n %{repo}-%{commit0}
@@ -174,7 +171,7 @@ pushd GOPATH
 popd
 
 pushd GOPATH/src/%{import_path}
-export GOPATH=%{gopath}:$(pwd)/GOPATH
+export GOPATH=$(pwd)/GOPATH
 export BUILDTAGS='selinux seccomp'
 
 GOPATH=$GOPATH %gobuild -o %{name} %{import_path} 
@@ -290,9 +287,18 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Wed Sep 26 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-54.dev.git2abd837
+- 1807.patch added
+
+* Wed Sep 26 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-53.dev.git2abd837
+- rebuilt
+
 * Mon Sep 10 2018 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.0.0-52.dev.git70ca035
 - built commit 70ca035 with additional patches to change default root and
 to revert apply cgroups earlier
+
+* Thu Sep 06 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-52.dev.gitfdd8055
+- FTBFS
 
 * Fri Aug 31 2018 Dan Walsh <dwalsh@redhat.name> - 2:1.0.0-51.dev.gitfdd8055
 - Fix handling of tmpcopyup

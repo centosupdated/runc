@@ -47,7 +47,7 @@ index f7374244..107220ee 100644
  To list containers created via the default "--root":
         # runc list
 diff --git a/man/runc.8.md b/man/runc.8.md
-index 6d0ddff6..337bc733 100644
+index 6d0ddff..337bc73 100644
 --- a/man/runc.8.md
 +++ b/man/runc.8.md
 @@ -51,7 +51,7 @@ value for "bundle" is the current directory.
