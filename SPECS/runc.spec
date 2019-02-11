@@ -29,7 +29,7 @@ scl enable go-toolset-1.10 -- go build -buildmode pie -compiler gc -tags="rpm_cr
 
 Name: %{repo}
 Version: 1.0.0
-Release: 57.dev.git%{shortcommit0}%{?dist}
+Release: 59.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
 URL: http//%{provider_prefix}
@@ -38,6 +38,7 @@ Source1: 99-containers.conf
 Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
 Patch2: 1807.patch
+Patch3: 0001-nsenter-clone-proc-self-exe-to-avoid-exposing-host-b-runc.patch
 Requires: criu
 Requires(pre): container-selinux >= 2:2.2-2
 ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64
@@ -289,6 +290,13 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %endif
 
 %changelog
+* Fri Feb 08 2019 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-59.dev.git2abd837
+- Resolves: #1664908
+- CVE-2019-5736
+
+* Fri Feb 08 2019 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-58.dev.git2abd837
+- Resolves: #1664908
+
 * Wed Nov 28 2018 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-57.dev.git2abd837
 - Resolves: #1650512 - build with the right golang dependency
 
