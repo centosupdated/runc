@@ -39,7 +39,9 @@ Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
 Patch2: 1807.patch
 Patch3: 0001-nsenter-clone-proc-self-exe-to-avoid-exposing-host-b-runc.patch
+%ifnarch %{ix86}
 Requires: criu
+%endif
 Requires(pre): container-selinux >= 2:2.2-2
 ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64 %{ix86}
 
