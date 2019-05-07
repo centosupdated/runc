@@ -27,7 +27,7 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback no_openssl ${BUIL
 
 Name: %{repo}
 Version: 1.0.0
-Release: 54.rc5.dev.git%{shortcommit0}%{?dist}
+Release: 55.rc5.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 ExcludeArch: %{ix86}
 License: ASL 2.0
@@ -37,6 +37,8 @@ Source1: 99-containers.conf
 Patch0: change-default-root.patch
 Patch1: 0001-Revert-Apply-cgroups-earlier.patch
 Patch2: 1807.patch
+Patch3: 0001-nsenter-clone-proc-self-exe-to-avoid-exposing-host-b-runc.patch
+Patch4: pivot-root.patch
 Requires: criu
 Requires(pre): container-selinux >= 2:2.2-2
 
@@ -95,6 +97,9 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Tue Feb 12 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-55.rc5.dev.git2abd837
+- Resolves: CVE-2019-5736
+
 * Tue Dec 18 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1.0.0-54.rc5.dev.git2abd837
 - re-enable debuginfo
 
