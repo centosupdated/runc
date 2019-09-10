@@ -22,23 +22,25 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback no_openssl ${BUIL
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path %{provider_prefix}
 %global git0 https://github.com/opencontainers/runc
-%global commit0 2abd837c8c25b0102ac4ce14f17bc0bc7ddffba7
+%global commit0 425e105d5a03fabd737a126ad93d62a9eeede87f
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
 Version: 1.0.0
-Release: 55.rc5.dev.git%{shortcommit0}%{?dist}
+Release: 56.rc8.dev.git%{shortcommit0}%{?dist}
 Summary: CLI for running Open Containers
 ExcludeArch: %{ix86}
 License: ASL 2.0
 URL: http//%{provider_prefix}
 Source0: %{git0}/archive/%{commit0}/%{repo}-%{shortcommit0}.tar.gz
 Source1: 99-containers.conf
-Patch0: change-default-root.patch
-Patch1: 0001-Revert-Apply-cgroups-earlier.patch
+#Patch0: change-default-root.patch
+#Patch1: 0001-Revert-Apply-cgroups-earlier.patch
 Patch2: 1807.patch
-Patch3: 0001-nsenter-clone-proc-self-exe-to-avoid-exposing-host-b-runc.patch
-Patch4: pivot-root.patch
+#Patch3: 0001-nsenter-clone-proc-self-exe-to-avoid-exposing-host-b-runc.patch
+#Patch4: pivot-root.patch
+#Patch5: bz1743163.patch
+#Patch6: bz1743163-2.patch
 Requires: criu
 Requires(pre): container-selinux >= 2:2.2-2
 
@@ -97,6 +99,9 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Mon Aug 19 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-56.rc8.dev.git425e105
+- Resolves: #1743163
+
 * Tue Feb 12 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1.0.0-55.rc5.dev.git2abd837
 - Resolves: CVE-2019-5736
 
