@@ -25,7 +25,7 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -
 
 Name: %{repo}
 Version: 1.0.0
-Release: 65.rc8%{?dist}
+Release: 66.rc8%{?dist}
 Summary: CLI for running Open Containers
 License: ASL 2.0
 URL: %{git0}
@@ -33,11 +33,12 @@ Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
 Source1: 99-containers.conf
 Patch0: 1807.patch
 Patch1: change-default-root.patch
-%ifnarch %{ix86}
+# tracker bug: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2019-19921
+# patch:       https://github.com/opencontainers/runc/pull/2207/commits/3291d66b98445bd7f7d02eac7f2bca2ac2c56942.patch
+Patch2: runc-CVE-2019-19921.patch
 Requires: criu
-%endif
 Requires(pre): container-selinux >= 2:2.2-2
-ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64 %{ix86}
+ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64
 BuildRequires: go-toolset-1.10
 BuildRequires: openssl-devel
 BuildRequires: git
@@ -123,6 +124,10 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
 %{_usr}/lib/sysctl.d/99-containers.conf
 
 %changelog
+* Mon Mar 02 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-66.rc8
+- fix "CVE-2019-19921 runc: volume mount race condition with shared mounts leads to information leak/integrity manipulation"
+- Resolves: #1803100
+
 * Fri Aug 02 2019 Jindrich Novy <jnovy@redhat.com> - 1.0.0-65.rc8
 - rebase to 1.0.0-65 in RHEL7u7
 
