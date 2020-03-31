@@ -1,16 +1,17 @@
 %global with_debug 1
+%global with_bundled 1
 %global with_check 0
 
 %if 0%{?with_debug}
 %global _find_debuginfo_dwz_opts %{nil}
 %global _dwz_low_mem_die_limit 0
 %else
-%global debug_package %{nil}
+%global debug_package   %{nil}
 %endif
 
 %if ! 0%{?gobuild:1}
 %define gobuild(o:) \
-go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
+scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
 %endif
 
 %global provider github
@@ -20,41 +21,33 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -
 # https://github.com/opencontainers/runc
 %global import_path %{provider}.%{provider_tld}/%{project}/%{repo}
 %global git0 https://%{import_path}
-%global commit0 425e105d5a03fabd737a126ad93d62a9eeede87f
+%global commit0 dc9208a3303feef5b3839f4323d9beb36df0a9dd
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Name: %{repo}
 Version: 1.0.0
-Release: 66.rc8%{?dist}
+Release: 67.rc10%{?dist}
 Summary: CLI for running Open Containers
+ExcludeArch: %{ix86} s390 ppc ppc64
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
-Source1: 99-containers.conf
 Patch0: 1807.patch
-Patch1: change-default-root.patch
-# tracker bug: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2019-19921
-# patch:       https://github.com/opencontainers/runc/pull/2207/commits/3291d66b98445bd7f7d02eac7f2bca2ac2c56942.patch
-Patch2: runc-CVE-2019-19921.patch
-Requires: criu
-Requires(pre): container-selinux >= 2:2.2-2
-ExclusiveArch: aarch64 %{arm} ppc64le s390x x86_64
-BuildRequires: go-toolset-1.10
-BuildRequires: openssl-devel
+BuildRequires: go-toolset-1.12
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
+Requires: criu
+Requires(pre): container-selinux >= 2:2.2-2
 
 %description
 The runc command can be used to start containers which are packaged
 in accordance with the Open Container Initiative's specifications,
 and to manage containers running under runc.
 
-# Go Toolset
-%{?enable_gotoolset110}
-
 %prep
-%autosetup -Sgit -n %{name}-%{commit0}
+%autosetup -Sgit -n %{repo}-%{commit0}
+sed -i '/\#\!\/bin\/bash/d' contrib/completions/bash/%{name}
 
 %build
 mkdir -p GOPATH
@@ -65,8 +58,8 @@ popd
 
 pushd GOPATH/src/%{import_path}
 export GOPATH=$(pwd)/GOPATH
-export BUILDTAGS='selinux seccomp'
-%gobuild -o %{name} %{import_path} 
+export BUILDTAGS="selinux seccomp"
+%gobuild -o %{name} %{import_path}
 
 pushd man
 ./md2man-all.sh
@@ -76,57 +69,33 @@ popd
 install -d -p %{buildroot}%{_bindir}
 install -p -m 755 %{name} %{buildroot}%{_bindir}
 
+# install man pages
 install -d -p %{buildroot}%{_mandir}/man8
 install -p -m 644 man/man8/* %{buildroot}%{_mandir}/man8
-
-install -d -p %{buildroot}%{_usr}/lib/sysctl.d
-install -p -m 644 %{SOURCE1} %{buildroot}%{_usr}/lib/sysctl.d
+# install bash completion
+install -d -p %{buildroot}%{_datadir}/bash-completion/completions
+install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash-completion/completions
 
 %check
-%if 0%{?with_check}
-export GOPATH=%{buildroot}/%{gopath}:$(pwd)/Godeps/_workspace:%{gopath}
-
-%if ! 0%{?gotest:1}
-%global gotest go test
-%endif
-
-# FAIL: TestFactoryNewTmpfs (0.00s), factory_linux_test.go:59: operation not permitted
-#%%gotest %%{import_path}/libcontainer
-%gotest %{import_path}/libcontainer/cgroups
-%gotest %{import_path}/libcontainer/cgroups/fs
-%gotest %{import_path}/libcontainer/configs
-%gotest %{import_path}/libcontainer/devices
-# undefined reference to `nsexec'
-#%%gotest %%{import_path}/libcontainer/integration
-%gotest %{import_path}/libcontainer/label
-# Unable to create tstEth link: operation not permitted
-#%%gotest %%{import_path}/libcontainer/netlink
-# undefined reference to `nsexec'
-#%%gotest %%{import_path}/libcontainer/nsenter
-%gotest %{import_path}/libcontainer/selinux
-%gotest %{import_path}/libcontainer/stacktrace
-%gotest %{import_path}/libcontainer/user
-%gotest %{import_path}/libcontainer/utils
-%gotest %{import_path}/libcontainer/xattr
-%endif
 
 #define license tag if not already defined
 %{!?_licensedir:%global license %doc}
-
-%post
-%sysctl_apply 99-containers.conf
 
 %files
 %license LICENSE
 %doc MAINTAINERS_GUIDE.md PRINCIPLES.md README.md CONTRIBUTING.md
 %{_bindir}/%{name}
 %{_mandir}/man8/%{name}*
-%{_usr}/lib/sysctl.d/99-containers.conf
+%{_datadir}/bash-completion/completions/%{name}
 
 %changelog
-* Mon Mar 02 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-66.rc8
-- fix "CVE-2019-19921 runc: volume mount race condition with shared mounts leads to information leak/integrity manipulation"
-- Resolves: #1803100
+* Thu Feb 13 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-67.rc10
+- address CVE-2019-19921 by updating to rc10
+- Resolves: #1802599
+
+* Tue Dec 03 2019 Jindrich Novy <jnovy@redhat.com> - 1.0.0-66.rc9
+- update to rc9
+- Related: RHELPLAN-26239
 
 * Fri Aug 02 2019 Jindrich Novy <jnovy@redhat.com> - 1.0.0-65.rc8
 - rebase to 1.0.0-65 in RHEL7u7
