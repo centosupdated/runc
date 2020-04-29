@@ -37,7 +37,9 @@ BuildRequires: go-toolset-1.12
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
+%ifnarch %{ix86} 
 Requires: criu
+%endif
 Requires(pre): container-selinux >= 2:2.2-2
 
 %description
