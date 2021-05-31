@@ -9,9 +9,10 @@
 %global debug_package   %{nil}
 %endif
 
-%if ! 0%{?gobuild:1}
-%define gobuild(o:) \
-scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
+%if 0%{?rhel} && ! 0%{?fedora}
+%define gobuild(o:) scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_crashtraceback no_openssl ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
+%else
+%define gobuild(o:) go build -buildmode pie -compiler gc -tags="rpm_crashtraceback no_openssl ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
 %endif
 
 %global provider github
@@ -26,20 +27,24 @@ scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_cr
 
 Name: %{repo}
 Version: 1.0.0
-Release: 67.rc10%{?dist}
+Release: 69.rc10%{?dist}
 Summary: CLI for running Open Containers
-ExcludeArch: s390 ppc ppc64
+ExcludeArch: %{ix86}
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
 Patch0: 1807.patch
+Patch1: 0001-rootfs-add-mount-destination-validation.patch
+# If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
+%if 0%{?rhel} && ! 0%{?fedora}
 BuildRequires: go-toolset-1.12
+%else
+BuildRequires: golang
+%endif
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
-%ifnarch %{ix86} 
 Requires: criu
-%endif
 Requires(pre): container-selinux >= 2:2.2-2
 
 %description
@@ -59,6 +64,7 @@ pushd GOPATH
 popd
 
 pushd GOPATH/src/%{import_path}
+export GO111MODULE=off
 export GOPATH=$(pwd)/GOPATH
 export BUILDTAGS="selinux seccomp"
 %gobuild -o %{name} %{import_path}
@@ -74,6 +80,9 @@ install -p -m 755 %{name} %{buildroot}%{_bindir}
 # install man pages
 install -d -p %{buildroot}%{_mandir}/man8
 install -p -m 644 man/man8/* %{buildroot}%{_mandir}/man8
+# https://bugzilla.redhat.com/show_bug.cgi?id=1823374#c17
+install -d -p %{buildroot}%{_usr}/lib/sysctl.d
+echo "fs.may_detach_mounts=1" > %{buildroot}%{_usr}/lib/sysctl.d/99-containers.conf
 # install bash completion
 install -d -p %{buildroot}%{_datadir}/bash-completion/completions
 install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash-completion/completions
@@ -83,17 +92,29 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 #define license tag if not already defined
 %{!?_licensedir:%global license %doc}
 
+%post
+%sysctl_apply 99-containers.conf
+
 %files
 %license LICENSE
 %doc MAINTAINERS_GUIDE.md PRINCIPLES.md README.md CONTRIBUTING.md
 %{_bindir}/%{name}
 %{_mandir}/man8/%{name}*
+%{_usr}/lib/sysctl.d/99-containers.conf
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
-* Thu Feb 13 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-67.rc10
+* Wed May 19 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-69.rc10
+- fix CVE-2021-30465
+- Resolves: #1959474
+
+* Mon Apr 20 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-68.rc10
+- fix "RHEL 7.8: cleaning up mounts of Kubernetes service account secrets of deleted pods failing"
+- Resolves: #1823374
+
+* Fri Feb 14 2020 Jindrich Novy <jnovy@redhat.com> - 1.0.0-67.rc10
 - address CVE-2019-19921 by updating to rc10
-- Resolves: #1802599
+- Resolves: #1803100
 
 * Tue Dec 03 2019 Jindrich Novy <jnovy@redhat.com> - 1.0.0-66.rc9
 - update to rc9
