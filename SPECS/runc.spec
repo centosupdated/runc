@@ -19,11 +19,11 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 # https://github.com/opencontainers/runc
 %global import_path %{provider}.%{provider_tld}/%{project}/%{repo}
 %global git0 https://%{import_path}
-%global release_candidate rc92
+%global release_candidate rc93
 
 Name: %{repo}
 Version: 1.0.0
-Release: 70.%{release_candidate}%{?dist}
+Release: 73.%{release_candidate}%{?dist}
 Summary: CLI for running Open Containers
 # https://fedoraproject.org/wiki/PackagingDrafts/Go#Go_Language_Architectures
 #ExclusiveArch: %%{go_arches}
@@ -33,7 +33,14 @@ ExcludeArch: %{ix86}
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/v1.0.0-%{release_candidate}.tar.gz
-#Patch0: 1807.patch
+Patch1: rc93-0001-libct-newInitConfig-nit.patch
+Patch2: rc93-0002-libct-rootfs-introduce-and-use-mountConfig.patch
+Patch3: rc93-0003-libct-rootfs-mountCgroupV2-minor-refactor.patch
+Patch4: rc93-0004-Fix-cgroup2-mount-for-rootless-case.patch
+Patch5: rc93-0005-rootfs-add-mount-destination-validation.patch
+# related bug: https://bugzilla.redhat.com/show_bug.cgi?id=1947432
+# patch:       https://github.com/opencontainers/runc/pull/2897.patch
+Patch6: runc-1947432.patch
 Provides: oci-runtime = 1
 BuildRequires: golang >= 1.12.12-4
 BuildRequires: git
@@ -91,6 +98,18 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Thu May 13 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-73.rc93
+- fix "podman run --pid=host command causes OCI permission error"
+- Related: #1954702
+
+* Tue May 11 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-72.rc93
+- fix CVE-2021-30465
+- Related: #1954702
+
+* Thu Apr 29 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-71.rc93
+- upload rc93 tarball
+- Related: #1954702
+
 * Fri Jan 29 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-70.rc92
 - add missing Provides: oci-runtime = 1
 - Related: #1883490
