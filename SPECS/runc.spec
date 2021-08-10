@@ -19,11 +19,11 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 # https://github.com/opencontainers/runc
 %global import_path %{provider}.%{provider_tld}/%{project}/%{repo}
 %global git0 https://%{import_path}
-%global release_candidate rc93
+%global release_candidate rc95
 
 Name: %{repo}
 Version: 1.0.0
-Release: 73.%{release_candidate}%{?dist}
+Release: 74.%{release_candidate}%{?dist}
 Summary: CLI for running Open Containers
 # https://fedoraproject.org/wiki/PackagingDrafts/Go#Go_Language_Architectures
 #ExclusiveArch: %%{go_arches}
@@ -33,14 +33,6 @@ ExcludeArch: %{ix86}
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/v1.0.0-%{release_candidate}.tar.gz
-Patch1: rc93-0001-libct-newInitConfig-nit.patch
-Patch2: rc93-0002-libct-rootfs-introduce-and-use-mountConfig.patch
-Patch3: rc93-0003-libct-rootfs-mountCgroupV2-minor-refactor.patch
-Patch4: rc93-0004-Fix-cgroup2-mount-for-rootless-case.patch
-Patch5: rc93-0005-rootfs-add-mount-destination-validation.patch
-# related bug: https://bugzilla.redhat.com/show_bug.cgi?id=1947432
-# patch:       https://github.com/opencontainers/runc/pull/2897.patch
-Patch6: runc-1947432.patch
 Provides: oci-runtime = 1
 BuildRequires: golang >= 1.12.12-4
 BuildRequires: git
@@ -65,6 +57,7 @@ pushd GOPATH
 popd
 
 pushd GOPATH/src/%{import_path}
+export GO111MODULE=off
 export GOPATH=%{gopath}:$(pwd)/GOPATH
 export CGO_CFLAGS="%{optflags} -D_GNU_SOURCE -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64"
 export BUILDTAGS="selinux seccomp"
@@ -98,6 +91,10 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Thu Jul 01 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-74.rc95
+- updated to rc95 to fix CVE-2021-30465
+- Related: #1954702
+
 * Thu May 13 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-73.rc93
 - fix "podman run --pid=host command causes OCI permission error"
 - Related: #1954702
