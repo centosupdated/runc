@@ -94,11 +94,11 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %changelog
 * Thu Aug 05 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-72.rc92
 - fix "Under load, container failed to be created due to missing cgroup scope"
-- Resolves: #1999264
+- Resolves: #1990406
 
 * Fri May 21 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-71.rc92
 - fix CVE-2021-30465
-- Related: #1955655
+- Related: #1955656
 
 * Fri Feb 19 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-70.rc92
 - add missing Provides: oci-runtime = 1
