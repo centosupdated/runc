@@ -21,7 +21,7 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 %global git0 https://%{import_path}
 
 Name: %{repo}
-Version: 1.0.2
+Version: 1.0.3
 Release: 1%{?dist}
 Summary: CLI for running Open Containers
 # https://fedoraproject.org/wiki/PackagingDrafts/Go#Go_Language_Architectures
@@ -83,6 +83,10 @@ make install install-man install-bash DESTDIR=$RPM_BUILD_ROOT PREFIX=%{_prefix} 
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Mon Dec 06 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.3-1
+- update to https://github.com/opencontainers/runc/releases/tag/v1.0.3
+- Related: #2021990
+
 * Wed Aug 25 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.2-1
 - update to https://github.com/opencontainers/runc/releases/tag/v1.0.2
 - Related: #1934415
