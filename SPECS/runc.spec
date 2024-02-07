@@ -27,13 +27,15 @@
 
 Name: %{repo}
 Version: 1.0.0
-Release: 69.rc10%{?dist}
+Release: 70.rc10%{?dist}
 Summary: CLI for running Open Containers
+ExcludeArch: %{ix86}
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
 Patch0: 1807.patch
 Patch1: 0001-rootfs-add-mount-destination-validation.patch
+Patch2: cve-2024-21626-rhel7.patch
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
 %if 0%{?rhel} && ! 0%{?fedora}
 BuildRequires: go-toolset-1.12
@@ -43,9 +45,7 @@ BuildRequires: golang
 BuildRequires: git
 BuildRequires: go-md2man
 BuildRequires: libseccomp-devel
-%ifnarch %{ix86}
 Requires: criu
-%endif
 Requires(pre): container-selinux >= 2:2.2-2
 
 %description
@@ -105,6 +105,10 @@ install -p -m 0644 contrib/completions/bash/%{name} %{buildroot}%{_datadir}/bash
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Thu Feb 01 2024 Jindrich Novy <jnovy@redhat.com> - 1.0.0-70.rc10
+- apply patch for CVE-2024-21626
+- Resolves: RHEL-21862
+
 * Wed May 19 2021 Jindrich Novy <jnovy@redhat.com> - 1.0.0-69.rc10
 - fix CVE-2021-30465
 - Resolves: #1959474
